@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.PointsRecordMapper">
+
+    <resultMap type="PointsRecord" id="PointsRecordResult">
+        <result property="recordId"         column="record_id"          />
+        <result property="userId"           column="user_id"            />
+        <result property="userName"         column="user_name"          />
+        <result property="changeType"       column="change_type"        />
+        <result property="changePoints"     column="change_points"      />
+        <result property="beforePoints"     column="before_points"      />
+        <result property="afterPoints"      column="after_points"       />
+        <result property="pointsSource"     column="points_source"      />
+        <result property="sourceId"         column="source_id"          />
+        <result property="sourceDesc"       column="source_desc"        />
+        <result property="createTime"       column="create_time"        />
+    </resultMap>
+
+    <sql id="selectPointsRecordVo">
+        select r.record_id, r.user_id, r.user_name, r.change_type, r.change_points,
+               r.before_points, r.after_points, r.points_source, r.source_id, r.source_desc,
+               r.create_time
+        from sr_points_record r
+    </sql>
+
+    <select id="selectPointsRecordList" parameterType="PointsRecord" resultMap="PointsRecordResult">
+        <include refid="selectPointsRecordVo"/>
+        <where>
+            <if test="userId != null">
+                AND r.user_id = #{userId}
+            </if>
+            <if test="userName != null and userName != ''">
+                AND r.user_name like concat('%', #{userName}, '%')
+            </if>
+            <if test="changeType != null and changeType != ''">
+                AND r.change_type = #{changeType}
+            </if>
+            <if test="pointsSource != null and pointsSource != ''">
+                AND r.points_source = #{pointsSource}
+            </if>
+        </where>
+        order by r.create_time desc
+    </select>
+
+    <select id="selectPointsRecordByUserId" parameterType="Long" resultMap="PointsRecordResult">
+        <include refid="selectPointsRecordVo"/>
+        where r.user_id = #{userId}
+        order by r.create_time desc
+    </select>
+
+    <select id="selectPointsRecordById" parameterType="Long" resultMap="PointsRecordResult">
+        <include refid="selectPointsRecordVo"/>
+        where r.record_id = #{recordId}
+    </select>
+
+    <insert id="insertPointsRecord" parameterType="PointsRecord" useGeneratedKeys="true" keyProperty="recordId">
+        insert into sr_points_record
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="userName != null and userName != ''">user_name,</if>
+            <if test="changeType != null and changeType != ''">change_type,</if>
+            <if test="changePoints != null">change_points,</if>
+            <if test="beforePoints != null">before_points,</if>
+            <if test="afterPoints != null">after_points,</if>
+            <if test="pointsSource != null and pointsSource != ''">points_source,</if>
+            <if test="sourceId != null">source_id,</if>
+            <if test="sourceDesc != null and sourceDesc != ''">source_desc,</if>
+            create_time,
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="userName != null and userName != ''">#{userName},</if>
+            <if test="changeType != null and changeType != ''">#{changeType},</if>
+            <if test="changePoints != null">#{changePoints},</if>
+            <if test="beforePoints != null">#{beforePoints},</if>
+            <if test="afterPoints != null">#{afterPoints},</if>
+            <if test="pointsSource != null and pointsSource != ''">#{pointsSource},</if>
+            <if test="sourceId != null">#{sourceId},</if>
+            <if test="sourceDesc != null and sourceDesc != ''">#{sourceDesc},</if>
+            sysdate(),
+        </trim>
+    </insert>
+
+    <delete id="deletePointsRecordById" parameterType="Long">
+        delete from sr_points_record where record_id = #{recordId}
+    </delete>
+
+    <delete id="deletePointsRecordByIds" parameterType="Long">
+        delete from sr_points_record where record_id in
+        <foreach item="recordId" collection="array" open="(" separator="," close=")">
+            #{recordId}
+        </foreach>
+    </delete>
+
+</mapper>

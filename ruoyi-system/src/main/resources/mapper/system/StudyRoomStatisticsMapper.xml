@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.StudyRoomStatisticsMapper">
+
+    <!-- 获取今日预约数 -->
+    <select id="selectTodayReservations" resultType="Integer">
+        SELECT COUNT(*) FROM sr_reservation
+        WHERE DATE(reservation_date) = CURDATE()
+    </select>
+
+    <!-- 获取今日打卡数 -->
+    <select id="selectTodayCheckins" resultType="Integer">
+        SELECT COUNT(*) FROM sr_study_checkin
+        WHERE checkin_date = CURDATE()
+    </select>
+
+    <!-- 获取当前在座人数 -->
+    <select id="selectCurrentUsers" resultType="Integer">
+        SELECT COUNT(DISTINCT current_user_id) FROM sr_seat
+        WHERE seat_status = '2' AND current_user_id IS NOT NULL
+    </select>
+
+    <!-- 获取总用户数 -->
+    <select id="selectTotalUsers" resultType="Integer">
+        SELECT COUNT(*) FROM sys_user WHERE del_flag = '0'
+    </select>
+
+    <!-- 获取本周预约数 -->
+    <select id="selectWeekReservations" resultType="Integer">
+        SELECT COUNT(*) FROM sr_reservation
+        WHERE YEARWEEK(reservation_date, 1) = YEARWEEK(CURDATE(), 1)
+    </select>
+
+    <!-- 获取本月预约数 -->
+    <select id="selectMonthReservations" resultType="Integer">
+        SELECT COUNT(*) FROM sr_reservation
+        WHERE DATE_FORMAT(reservation_date, '%Y%m') = DATE_FORMAT(CURDATE(), '%Y%m')
+    </select>
+
+    <!-- 获取活跃用户数 -->
+    <select id="selectActiveUsers" resultType="Integer">
+        SELECT COUNT(DISTINCT user_id) FROM (
+            SELECT user_id FROM sr_reservation
+            WHERE reservation_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+            UNION
+            SELECT user_id FROM sr_study_checkin
+            WHERE checkin_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+        ) AS active_users
+    </select>
+
+    <!-- 按日期统计预约数量 -->
+    <select id="selectReservationByDate" resultType="java.util.Map">
+        SELECT
+            DATE(reservation_date) as date,
+            COUNT(*) as count
+        FROM sr_reservation
+        WHERE reservation_date >= DATE_SUB(CURDATE(), INTERVAL #{days} DAY)
+        GROUP BY DATE(reservation_date)
+        ORDER BY date ASC
+    </select>
+
+    <!-- 按日期统计打卡数量 -->
+    <select id="selectCheckinByDate" resultType="java.util.Map">
+        SELECT
+            checkin_date as date,
+            COUNT(*) as count,
+            SUM(study_duration) as totalDuration
+        FROM sr_study_checkin
+        WHERE checkin_date >= DATE_SUB(CURDATE(), INTERVAL #{days} DAY)
+        GROUP BY checkin_date
+        ORDER BY date ASC
+    </select>
+
+    <!-- 统计各学习室预约数量 -->
+    <select id="selectReservationByRoom" resultType="java.util.Map">
+        SELECT
+            r.room_id as roomId,
+            r.room_name as roomName,
+            r.room_type as roomType,
+            COUNT(res.reservation_id) as reservationCount,
+            COUNT(DISTINCT res.user_id) as userCount
+        FROM sr_study_room r
+        LEFT JOIN sr_reservation res ON r.room_id = res.room_id
+            AND res.reservation_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+        GROUP BY r.room_id, r.room_name, r.room_type
+        ORDER BY reservationCount DESC
+    </select>
+
+    <!-- 统计各时段预约分布 -->
+    <select id="selectReservationByTime" resultType="java.util.Map">
+        SELECT
+            HOUR(start_time) as hour,
+            COUNT(*) as count
+        FROM sr_reservation
+        WHERE reservation_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+        GROUP BY HOUR(start_time)
+        ORDER BY hour ASC
+    </select>
+
+    <!-- 统计学习打卡排行榜 -->
+    <select id="selectCheckinRanking" resultType="java.util.Map">
+        SELECT
+            c.user_id as userId,
+            u.nick_name as userName,
+            COUNT(*) as checkinDays,
+            SUM(c.study_duration) as totalDuration,
+            MAX(c.continuous_days) as maxContinuousDays
+        FROM sr_study_checkin c
+        LEFT JOIN sys_user u ON c.user_id = u.user_id
+        GROUP BY c.user_id, u.nick_name
+        ORDER BY checkinDays DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 统计用户积分排行 -->
+    <select id="selectPointsRanking" resultType="java.util.Map">
+        SELECT
+            p.user_id as userId,
+            u.nick_name as userName,
+            p.total_points as totalPoints,
+            p.user_level as userLevel,
+            p.checkin_days as checkinDays,
+            p.continuous_days as continuousDays
+        FROM sr_user_points p
+        LEFT JOIN sys_user u ON p.user_id = u.user_id
+        ORDER BY p.total_points DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 获取学习室使用率统计 -->
+    <select id="selectRoomUsageRate" resultType="java.util.Map">
+        SELECT
+            r.room_id as roomId,
+            r.room_name as roomName,
+            r.max_capacity as maxCapacity,
+            COUNT(DISTINCT CASE WHEN s.seat_status = '2' THEN s.seat_id END) as usedSeats,
+            COUNT(s.seat_id) as totalSeats,
+            ROUND(COUNT(DISTINCT CASE WHEN s.seat_status = '2' THEN s.seat_id END) * 100.0 / COUNT(s.seat_id), 2) as usageRate
+        FROM sr_study_room r
+        LEFT JOIN sr_seat s ON r.room_id = s.room_id
+        GROUP BY r.room_id, r.room_name, r.max_capacity
+        ORDER BY usageRate DESC
+    </select>
+
+</mapper>

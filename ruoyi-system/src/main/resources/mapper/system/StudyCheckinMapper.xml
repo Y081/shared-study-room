@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.StudyCheckinMapper">
+
+    <resultMap type="StudyCheckin" id="StudyCheckinResult">
+        <result property="checkinId"        column="checkin_id"         />
+        <result property="userId"           column="user_id"            />
+        <result property="userName"         column="user_name"          />
+        <result property="userAvatar"       column="user_avatar"        />
+        <result property="checkinDate"      column="checkin_date"       />
+        <result property="checkinTime"      column="checkin_time"       />
+        <result property="studyDuration"    column="study_duration"     />
+        <result property="studyContent"     column="study_content"      />
+        <result property="checkinImages"    column="checkin_images"     />
+        <result property="locationInfo"     column="location_info"      />
+        <result property="moodStatus"       column="mood_status"        />
+        <result property="pointsReward"     column="points_reward"      />
+        <result property="continuousDays"   column="continuous_days"    />
+        <result property="createTime"       column="create_time"        />
+    </resultMap>
+
+    <sql id="selectStudyCheckinVo">
+        select c.checkin_id, c.user_id, c.user_name, c.checkin_date, c.checkin_time,
+               c.study_duration, c.study_content, c.checkin_images, c.location_info,
+               c.mood_status, c.points_reward, c.continuous_days, c.create_time,
+               u.avatar as user_avatar
+        from sr_study_checkin c
+        left join sys_user u on c.user_id = u.user_id
+    </sql>
+
+    <select id="selectCheckinList" parameterType="StudyCheckin" resultMap="StudyCheckinResult">
+        <include refid="selectStudyCheckinVo"/>
+        <where>
+            <if test="userId != null">
+                AND c.user_id = #{userId}
+            </if>
+            <if test="userName != null and userName != ''">
+                AND c.user_name like concat('%', #{userName}, '%')
+            </if>
+            <if test="params.beginDate != null and params.beginDate != ''">
+                AND date(c.checkin_date) &gt;= date(#{params.beginDate})
+            </if>
+            <if test="params.endDate != null and params.endDate != ''">
+                AND date(c.checkin_date) &lt;= date(#{params.endDate})
+            </if>
+        </where>
+        order by c.checkin_time desc
+    </select>
+
+    <select id="selectCheckinById" parameterType="Long" resultMap="StudyCheckinResult">
+        <include refid="selectStudyCheckinVo"/>
+        where c.checkin_id = #{checkinId}
+    </select>
+
+    <select id="selectTodayCheckin" resultMap="StudyCheckinResult">
+        <include refid="selectStudyCheckinVo"/>
+        where c.user_id = #{userId} and date(c.checkin_date) = date(#{checkinDate})
+    </select>
+
+    <select id="selectCheckinsByUserId" parameterType="Long" resultMap="StudyCheckinResult">
+        <include refid="selectStudyCheckinVo"/>
+        where c.user_id = #{userId}
+        order by c.checkin_time desc
+    </select>
+
+    <select id="selectContinuousDays" parameterType="Long" resultType="int">
+        select count(*) from sr_study_checkin
+        where user_id = #{userId}
+        and checkin_date in (
+            select date_sub(curdate(), interval t.day DAY) as day
+            from (
+                select 0 as day
+                union select 1
+                union select 2
+                union select 3
+                union select 4
+                union select 5
+                union select 6
+                union select 7
+                union select 8
+                union select 9
+                union select 10
+                union select 11
+                union select 12
+                union select 13
+                union select 14
+                union select 15
+                union select 16
+                union select 17
+                union select 18
+                union select 19
+                union select 20
+                union select 21
+                union select 22
+                union select 23
+                union select 24
+                union select 25
+                union select 26
+                union select 27
+                union select 28
+                union select 29
+            ) t
+        )
+    </select>
+
+    <select id="selectTotalCheckinDays" parameterType="Long" resultType="int">
+        select count(distinct date(checkin_date)) from sr_study_checkin where user_id = #{userId}
+    </select>
+
+    <select id="selectCheckinRanking" parameterType="int" resultMap="StudyCheckinResult">
+        <include refid="selectStudyCheckinVo"/>
+        order by c.continuous_days desc, c.checkin_time desc
+        limit #{limit}
+    </select>
+
+    <insert id="insertCheckin" parameterType="StudyCheckin" useGeneratedKeys="true" keyProperty="checkinId">
+        insert into sr_study_checkin
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="userName != null and userName != ''">user_name,</if>
+            <if test="checkinDate != null">checkin_date,</if>
+            <if test="checkinTime != null">checkin_time,</if>
+            <if test="studyDuration != null">study_duration,</if>
+            <if test="studyContent != null and studyContent != ''">study_content,</if>
+            <if test="checkinImages != null and checkinImages != ''">checkin_images,</if>
+            <if test="locationInfo != null and locationInfo != ''">location_info,</if>
+            <if test="moodStatus != null and moodStatus != ''">mood_status,</if>
+            <if test="pointsReward != null">points_reward,</if>
+            <if test="continuousDays != null">continuous_days,</if>
+            create_time,
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="userName != null and userName != ''">#{userName},</if>
+            <if test="checkinDate != null">#{checkinDate},</if>
+            <if test="checkinTime != null">#{checkinTime},</if>
+            <if test="studyDuration != null">#{studyDuration},</if>
+            <if test="studyContent != null and studyContent != ''">#{studyContent},</if>
+            <if test="checkinImages != null and checkinImages != ''">#{checkinImages},</if>
+            <if test="locationInfo != null and locationInfo != ''">#{locationInfo},</if>
+            <if test="moodStatus != null and moodStatus != ''">#{moodStatus},</if>
+            <if test="pointsReward != null">#{pointsReward},</if>
+            <if test="continuousDays != null">#{continuousDays},</if>
+            sysdate(),
+        </trim>
+    </insert>
+
+    <update id="updateCheckin" parameterType="StudyCheckin">
+        update sr_study_checkin
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="studyDuration != null">study_duration = #{studyDuration},</if>
+            <if test="studyContent != null and studyContent != ''">study_content = #{studyContent},</if>
+            <if test="checkinImages != null and checkinImages != ''">checkin_images = #{checkinImages},</if>
+            <if test="locationInfo != null and locationInfo != ''">location_info = #{locationInfo},</if>
+            <if test="moodStatus != null and moodStatus != ''">mood_status = #{moodStatus},</if>
+        </trim>
+        where checkin_id = #{checkinId}
+    </update>
+
+    <delete id="deleteCheckinById" parameterType="Long">
+        delete from sr_study_checkin where checkin_id = #{checkinId}
+    </delete>
+
+    <delete id="deleteCheckinByIds" parameterType="Long">
+        delete from sr_study_checkin where checkin_id in
+        <foreach item="checkinId" collection="array" open="(" separator="," close=")">
+            #{checkinId}
+        </foreach>
+    </delete>
+
+    <!-- 查询打卡统计用于同步到积分表 -->
+    <select id="selectCheckinStatsForSync" resultType="java.util.Map">
+        SELECT
+            user_id,
+            COUNT(DISTINCT checkin_date) as checkin_days,
+            MAX(continuous_days) as continuous_days
+        FROM sr_study_checkin
+        GROUP BY user_id
+    </select>
+
+</mapper>

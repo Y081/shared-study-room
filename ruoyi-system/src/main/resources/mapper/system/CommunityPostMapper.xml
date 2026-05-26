@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.CommunityPostMapper">
+
+    <resultMap type="CommunityPost" id="CommunityPostResult">
+        <result property="postId"           column="post_id"            />
+        <result property="userId"           column="user_id"            />
+        <result property="userName"         column="user_name"          />
+        <result property="userAvatar"       column="user_avatar"        />
+        <result property="postTitle"        column="post_title"         />
+        <result property="postContent"      column="post_content"       />
+        <result property="postImages"       column="post_images"        />
+        <result property="postType"         column="post_type"          />
+        <result property="isTop"            column="is_top"             />
+        <result property="isEssence"        column="is_essence"         />
+        <result property="viewCount"        column="view_count"         />
+        <result property="likeCount"        column="like_count"         />
+        <result property="commentCount"     column="comment_count"      />
+        <result property="postStatus"       column="post_status"        />
+        <result property="createBy"         column="create_by"          />
+        <result property="createTime"       column="create_time"        />
+        <result property="updateBy"         column="update_by"          />
+        <result property="updateTime"       column="update_time"        />
+    </resultMap>
+
+    <sql id="selectCommunityPostVo">
+        select post_id, user_id, user_name, user_avatar, post_title, post_content, post_images,
+               post_type, is_top, is_essence, view_count, like_count, comment_count, post_status,
+               create_by, create_time, update_by, update_time
+        from sr_community_post
+    </sql>
+
+    <select id="selectPostList" parameterType="CommunityPost" resultMap="CommunityPostResult">
+        <include refid="selectCommunityPostVo"/>
+        <where>
+            <if test="userId != null">
+                AND user_id = #{userId}
+            </if>
+            <if test="postTitle != null and postTitle != ''">
+                AND post_title like concat('%', #{postTitle}, '%')
+            </if>
+            <if test="postType != null and postType != ''">
+                AND post_type = #{postType}
+            </if>
+            <if test="postStatus != null and postStatus != ''">
+                AND post_status = #{postStatus}
+            </if>
+            <if test="isEssence != null and isEssence != ''">
+                AND is_essence = #{isEssence}
+            </if>
+        </where>
+        order by is_top desc, create_time desc
+    </select>
+
+    <select id="selectPostById" parameterType="Long" resultMap="CommunityPostResult">
+        <include refid="selectCommunityPostVo"/>
+        where post_id = #{postId}
+    </select>
+
+    <select id="selectPostsByUserId" parameterType="Long" resultMap="CommunityPostResult">
+        <include refid="selectCommunityPostVo"/>
+        where user_id = #{userId}
+        order by create_time desc
+    </select>
+
+    <insert id="insertPost" parameterType="CommunityPost" useGeneratedKeys="true" keyProperty="postId">
+        insert into sr_community_post
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="userName != null and userName != ''">user_name,</if>
+            <if test="userAvatar != null and userAvatar != ''">user_avatar,</if>
+            <if test="postTitle != null and postTitle != ''">post_title,</if>
+            <if test="postContent != null and postContent != ''">post_content,</if>
+            <if test="postImages != null and postImages != ''">post_images,</if>
+            <if test="postType != null and postType != ''">post_type,</if>
+            <if test="isTop != null and isTop != ''">is_top,</if>
+            <if test="isEssence != null and isEssence != ''">is_essence,</if>
+            <if test="viewCount != null">view_count,</if>
+            <if test="likeCount != null">like_count,</if>
+            <if test="commentCount != null">comment_count,</if>
+            <if test="postStatus != null and postStatus != ''">post_status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time,
+            <if test="updateBy != null and updateBy != ''">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="userName != null and userName != ''">#{userName},</if>
+            <if test="userAvatar != null and userAvatar != ''">#{userAvatar},</if>
+            <if test="postTitle != null and postTitle != ''">#{postTitle},</if>
+            <if test="postContent != null and postContent != ''">#{postContent},</if>
+            <if test="postImages != null and postImages != ''">#{postImages},</if>
+            <if test="postType != null and postType != ''">#{postType},</if>
+            <if test="isTop != null and isTop != ''">#{isTop},</if>
+            <if test="isEssence != null and isEssence != ''">#{isEssence},</if>
+            <if test="viewCount != null">#{viewCount},</if>
+            <if test="likeCount != null">#{likeCount},</if>
+            <if test="commentCount != null">#{commentCount},</if>
+            <if test="postStatus != null and postStatus != ''">#{postStatus},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate(),
+            <if test="updateBy != null and updateBy != ''">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updatePost" parameterType="CommunityPost">
+        update sr_community_post
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="postTitle != null and postTitle != ''">post_title = #{postTitle},</if>
+            <if test="postContent != null and postContent != ''">post_content = #{postContent},</if>
+            <if test="postImages != null and postImages != ''">post_images = #{postImages},</if>
+            <if test="postType != null and postType != ''">post_type = #{postType},</if>
+            <if test="isTop != null and isTop != ''">is_top = #{isTop},</if>
+            <if test="isEssence != null and isEssence != ''">is_essence = #{isEssence},</if>
+            <if test="postStatus != null and postStatus != ''">post_status = #{postStatus},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where post_id = #{postId}
+    </update>
+
+    <update id="incrementViewCount" parameterType="Long">
+        update sr_community_post set view_count = view_count + 1 where post_id = #{postId}
+    </update>
+
+    <update id="updateLikeCount">
+        update sr_community_post set like_count = like_count + #{increment} where post_id = #{postId}
+    </update>
+
+    <update id="updateCommentCount">
+        update sr_community_post set comment_count = comment_count + #{increment} where post_id = #{postId}
+    </update>
+
+    <delete id="deletePostById" parameterType="Long">
+        delete from sr_community_post where post_id = #{postId}
+    </delete>
+
+    <delete id="deletePostByIds" parameterType="Long">
+        delete from sr_community_post where post_id in
+        <foreach item="postId" collection="array" open="(" separator="," close=")">
+            #{postId}
+        </foreach>
+    </delete>
+
+</mapper>

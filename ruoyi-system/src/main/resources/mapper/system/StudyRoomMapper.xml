@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.StudyRoomMapper">
+
+    <resultMap type="StudyRoom" id="StudyRoomResult">
+        <result property="roomId"       column="room_id"       />
+        <result property="roomCode"     column="room_code"     />
+        <result property="roomName"     column="room_name"     />
+        <result property="roomType"     column="room_type"     />
+        <result property="floorNo"      column="floor_no"      />
+        <result property="areaSize"     column="area_size"     />
+        <result property="maxCapacity"  column="max_capacity"  />
+        <result property="openTime"     column="open_time"     />
+        <result property="closeTime"    column="close_time"    />
+        <result property="facilities"   column="facilities"    />
+        <result property="roomImage"    column="room_image"    />
+        <result property="status"       column="status"        />
+        <result property="createBy"     column="create_by"     />
+        <result property="createTime"   column="create_time"   />
+        <result property="updateBy"     column="update_by"     />
+        <result property="updateTime"   column="update_time"   />
+        <result property="remark"       column="remark"        />
+    </resultMap>
+
+    <sql id="selectStudyRoomVo">
+        select room_id, room_code, room_name, room_type, floor_no, area_size, max_capacity,
+               open_time, close_time, facilities, room_image, status, create_by, create_time, update_by, update_time, remark
+        from sr_study_room
+    </sql>
+
+    <select id="selectStudyRoomList" parameterType="StudyRoom" resultMap="StudyRoomResult">
+        <include refid="selectStudyRoomVo"/>
+        <where>
+            <if test="roomCode != null and roomCode != ''">
+                AND room_code like concat('%', #{roomCode}, '%')
+            </if>
+            <if test="roomName != null and roomName != ''">
+                AND room_name like concat('%', #{roomName}, '%')
+            </if>
+            <if test="roomType != null and roomType != ''">
+                AND room_type = #{roomType}
+            </if>
+            <if test="floorNo != null">
+                AND floor_no = #{floorNo}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+        order by floor_no, room_id
+    </select>
+
+    <select id="selectStudyRoomById" parameterType="Long" resultMap="StudyRoomResult">
+        <include refid="selectStudyRoomVo"/>
+        where room_id = #{roomId}
+    </select>
+
+    <select id="selectStudyRoomByCode" parameterType="String" resultMap="StudyRoomResult">
+        <include refid="selectStudyRoomVo"/>
+        where room_code = #{roomCode}
+    </select>
+
+    <select id="checkRoomCodeUnique" parameterType="String" resultMap="StudyRoomResult">
+        <include refid="selectStudyRoomVo"/>
+        where room_code = #{roomCode} limit 1
+    </select>
+
+    <insert id="insertStudyRoom" parameterType="StudyRoom" useGeneratedKeys="true" keyProperty="roomId">
+        insert into sr_study_room
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="roomCode != null and roomCode != ''">room_code,</if>
+            <if test="roomName != null and roomName != ''">room_name,</if>
+            <if test="roomType != null and roomType != ''">room_type,</if>
+            <if test="floorNo != null">floor_no,</if>
+            <if test="areaSize != null">area_size,</if>
+            <if test="maxCapacity != null">max_capacity,</if>
+            <if test="openTime != null and openTime != ''">open_time,</if>
+            <if test="closeTime != null and closeTime != ''">close_time,</if>
+            <if test="facilities != null and facilities != ''">facilities,</if>
+            <if test="roomImage != null and roomImage != ''">room_image,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time,
+            <if test="updateBy != null and updateBy != ''">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="roomCode != null and roomCode != ''">#{roomCode},</if>
+            <if test="roomName != null and roomName != ''">#{roomName},</if>
+            <if test="roomType != null and roomType != ''">#{roomType},</if>
+            <if test="floorNo != null">#{floorNo},</if>
+            <if test="areaSize != null">#{areaSize},</if>
+            <if test="maxCapacity != null">#{maxCapacity},</if>
+            <if test="openTime != null and openTime != ''">#{openTime},</if>
+            <if test="closeTime != null and closeTime != ''">#{closeTime},</if>
+            <if test="facilities != null and facilities != ''">#{facilities},</if>
+            <if test="roomImage != null and roomImage != ''">#{roomImage},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate(),
+            <if test="updateBy != null and updateBy != ''">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateStudyRoom" parameterType="StudyRoom">
+        update sr_study_room
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="roomCode != null and roomCode != ''">room_code = #{roomCode},</if>
+            <if test="roomName != null and roomName != ''">room_name = #{roomName},</if>
+            <if test="roomType != null and roomType != ''">room_type = #{roomType},</if>
+            <if test="floorNo != null">floor_no = #{floorNo},</if>
+            <if test="areaSize != null">area_size = #{areaSize},</if>
+            <if test="maxCapacity != null">max_capacity = #{maxCapacity},</if>
+            <if test="openTime != null and openTime != ''">open_time = #{openTime},</if>
+            <if test="closeTime != null and closeTime != ''">close_time = #{closeTime},</if>
+            <if test="facilities != null and facilities != ''">facilities = #{facilities},</if>
+            <if test="roomImage != null and roomImage != ''">room_image = #{roomImage},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where room_id = #{roomId}
+    </update>
+
+    <delete id="deleteStudyRoomById" parameterType="Long">
+        delete from sr_study_room where room_id = #{roomId}
+    </delete>
+
+    <delete id="deleteStudyRoomByIds" parameterType="Long">
+        delete from sr_study_room where room_id in
+        <foreach item="roomId" collection="array" open="(" separator="," close=")">
+            #{roomId}
+        </foreach>
+    </delete>
+
+</mapper>

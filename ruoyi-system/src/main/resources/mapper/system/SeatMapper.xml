@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SeatMapper">
+
+    <resultMap type="Seat" id="SeatResult">
+        <result property="seatId"           column="seat_id"            />
+        <result property="areaId"           column="area_id"            />
+        <result property="roomId"           column="room_id"            />
+        <result property="seatCode"         column="seat_code"          />
+        <result property="seatName"         column="seat_name"          />
+        <result property="seatType"         column="seat_type"          />
+        <result property="rowNo"            column="row_no"             />
+        <result property="colNo"            column="col_no"             />
+        <result property="hasPower"         column="has_power"          />
+        <result property="hasLamp"          column="has_lamp"           />
+        <result property="hasNetwork"       column="has_network"        />
+        <result property="seatStatus"       column="seat_status"        />
+        <result property="currentUserId"    column="current_user_id"    />
+        <result property="lastCheckinTime"  column="last_checkin_time"  />
+        <result property="qrcodeUrl"        column="qrcode_url"         />
+        <result property="roomName"         column="room_name"          />
+        <result property="areaName"         column="area_name"          />
+        <result property="currentUserName"  column="current_user_name"  />
+        <result property="createBy"         column="create_by"          />
+        <result property="createTime"       column="create_time"        />
+        <result property="updateBy"         column="update_by"          />
+        <result property="updateTime"       column="update_time"        />
+        <result property="remark"           column="remark"             />
+    </resultMap>
+
+    <sql id="selectSeatVo">
+        select s.seat_id, s.area_id, s.room_id, s.seat_code, s.seat_name, s.seat_type,
+               s.row_no, s.col_no, s.has_power, s.has_lamp, s.has_network, s.seat_status,
+               s.current_user_id, s.last_checkin_time, s.qrcode_url,
+               s.create_by, s.create_time, s.update_by, s.update_time, s.remark,
+               r.room_name, a.area_name,
+               u.nick_name as current_user_name
+        from sr_seat s
+        left join sr_study_room r on s.room_id = r.room_id
+        left join sr_seat_area a on s.area_id = a.area_id
+        left join sys_user u on s.current_user_id = u.user_id
+    </sql>
+
+    <select id="selectSeatList" parameterType="Seat" resultMap="SeatResult">
+        <include refid="selectSeatVo"/>
+        <where>
+            <if test="roomId != null">
+                AND s.room_id = #{roomId}
+            </if>
+            <if test="areaId != null">
+                AND s.area_id = #{areaId}
+            </if>
+            <if test="seatCode != null and seatCode != ''">
+                AND s.seat_code like concat('%', #{seatCode}, '%')
+            </if>
+            <if test="seatType != null and seatType != ''">
+                AND s.seat_type = #{seatType}
+            </if>
+            <if test="seatStatus != null and seatStatus != ''">
+                AND s.seat_status = #{seatStatus}
+            </if>
+            <if test="hasPower != null and hasPower != ''">
+                AND s.has_power = #{hasPower}
+            </if>
+        </where>
+        order by s.area_id, s.row_no, s.col_no
+    </select>
+
+    <select id="selectSeatsByRoomId" parameterType="Long" resultMap="SeatResult">
+        <include refid="selectSeatVo"/>
+        where s.room_id = #{roomId}
+        order by s.area_id, s.row_no, s.col_no
+    </select>
+
+    <select id="selectAvailableSeats" parameterType="Seat" resultMap="SeatResult">
+        <include refid="selectSeatVo"/>
+        <where>
+            s.seat_status = '0'
+            <if test="roomId != null">
+                AND s.room_id = #{roomId}
+            </if>
+            <if test="seatType != null and seatType != ''">
+                AND s.seat_type = #{seatType}
+            </if>
+            <if test="hasPower != null and hasPower != ''">
+                AND s.has_power = #{hasPower}
+            </if>
+        </where>
+        order by s.area_id, s.row_no, s.col_no
+    </select>
+
+    <select id="selectSeatById" parameterType="Long" resultMap="SeatResult">
+        <include refid="selectSeatVo"/>
+        where s.seat_id = #{seatId}
+    </select>
+
+    <select id="selectSeatByCode" parameterType="String" resultMap="SeatResult">
+        <include refid="selectSeatVo"/>
+        where s.seat_code = #{seatCode}
+    </select>
+
+    <select id="checkSeatCodeUnique" parameterType="String" resultMap="SeatResult">
+        <include refid="selectSeatVo"/>
+        where s.seat_code = #{seatCode} limit 1
+    </select>
+
+    <insert id="insertSeat" parameterType="Seat" useGeneratedKeys="true" keyProperty="seatId">
+        insert into sr_seat
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="areaId != null">area_id,</if>
+            <if test="roomId != null">room_id,</if>
+            <if test="seatCode != null and seatCode != ''">seat_code,</if>
+            <if test="seatName != null and seatName != ''">seat_name,</if>
+            <if test="seatType != null and seatType != ''">seat_type,</if>
+            <if test="rowNo != null">row_no,</if>
+            <if test="colNo != null">col_no,</if>
+            <if test="hasPower != null and hasPower != ''">has_power,</if>
+            <if test="hasLamp != null and hasLamp != ''">has_lamp,</if>
+            <if test="hasNetwork != null and hasNetwork != ''">has_network,</if>
+            <if test="seatStatus != null and seatStatus != ''">seat_status,</if>
+            <if test="currentUserId != null">current_user_id,</if>
+            <if test="qrcodeUrl != null and qrcodeUrl != ''">qrcode_url,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time,
+            <if test="updateBy != null and updateBy != ''">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="areaId != null">#{areaId},</if>
+            <if test="roomId != null">#{roomId},</if>
+            <if test="seatCode != null and seatCode != ''">#{seatCode},</if>
+            <if test="seatName != null and seatName != ''">#{seatName},</if>
+            <if test="seatType != null and seatType != ''">#{seatType},</if>
+            <if test="rowNo != null">#{rowNo},</if>
+            <if test="colNo != null">#{colNo},</if>
+            <if test="hasPower != null and hasPower != ''">#{hasPower},</if>
+            <if test="hasLamp != null and hasLamp != ''">#{hasLamp},</if>
+            <if test="hasNetwork != null and hasNetwork != ''">#{hasNetwork},</if>
+            <if test="seatStatus != null and seatStatus != ''">#{seatStatus},</if>
+            <if test="currentUserId != null">#{currentUserId},</if>
+            <if test="qrcodeUrl != null and qrcodeUrl != ''">#{qrcodeUrl},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate(),
+            <if test="updateBy != null and updateBy != ''">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateSeat" parameterType="Seat">
+        update sr_seat
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="areaId != null">area_id = #{areaId},</if>
+            <if test="roomId != null">room_id = #{roomId},</if>
+            <if test="seatCode != null and seatCode != ''">seat_code = #{seatCode},</if>
+            <if test="seatName != null and seatName != ''">seat_name = #{seatName},</if>
+            <if test="seatType != null and seatType != ''">seat_type = #{seatType},</if>
+            <if test="rowNo != null">row_no = #{rowNo},</if>
+            <if test="colNo != null">col_no = #{colNo},</if>
+            <if test="hasPower != null and hasPower != ''">has_power = #{hasPower},</if>
+            <if test="hasLamp != null and hasLamp != ''">has_lamp = #{hasLamp},</if>
+            <if test="hasNetwork != null and hasNetwork != ''">has_network = #{hasNetwork},</if>
+            <if test="seatStatus != null and seatStatus != ''">seat_status = #{seatStatus},</if>
+            <if test="currentUserId != null">current_user_id = #{currentUserId},</if>
+            <if test="lastCheckinTime != null">last_checkin_time = #{lastCheckinTime},</if>
+            <if test="qrcodeUrl != null">qrcode_url = #{qrcodeUrl},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where seat_id = #{seatId}
+    </update>
+
+    <update id="updateSeatStatus" parameterType="Seat">
+        update sr_seat set seat_status = #{seatStatus}
+        <if test="currentUserId != null">, current_user_id = #{currentUserId}</if>
+        <if test="lastCheckinTime != null">, last_checkin_time = #{lastCheckinTime}</if>
+        , update_time = sysdate()
+        where seat_id = #{seatId}
+    </update>
+
+    <delete id="deleteSeatById" parameterType="Long">
+        delete from sr_seat where seat_id = #{seatId}
+    </delete>
+
+    <delete id="deleteSeatByIds" parameterType="Long">
+        delete from sr_seat where seat_id in
+        <foreach item="seatId" collection="array" open="(" separator="," close=")">
+            #{seatId}
+        </foreach>
+    </delete>
+
+</mapper>

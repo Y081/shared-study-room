@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.UserPointsMapper">
+
+    <resultMap type="UserPoints" id="UserPointsResult">
+        <result property="pointsId"         column="points_id"          />
+        <result property="userId"           column="user_id"            />
+        <result property="totalPoints"      column="total_points"       />
+        <result property="availablePoints"  column="available_points"   />
+        <result property="frozenPoints"     column="frozen_points"      />
+        <result property="userLevel"        column="user_level"         />
+        <result property="checkinDays"      column="checkin_days"       />
+        <result property="continuousDays"   column="continuous_days"    />
+        <result property="reservationCount" column="reservation_count"  />
+        <result property="userName"         column="user_name"          />
+        <result property="createTime"       column="create_time"        />
+        <result property="updateTime"       column="update_time"        />
+    </resultMap>
+
+    <sql id="selectUserPointsVo">
+        select p.points_id, p.user_id, p.total_points, p.available_points, p.frozen_points,
+               p.user_level, p.checkin_days, p.continuous_days, p.reservation_count,
+               p.create_time, p.update_time,
+               u.nick_name as user_name
+        from sr_user_points p
+        left join sys_user u on p.user_id = u.user_id
+    </sql>
+
+    <select id="selectUserPointsList" parameterType="UserPoints" resultMap="UserPointsResult">
+        <include refid="selectUserPointsVo"/>
+        <where>
+            <if test="userId != null">
+                AND p.user_id = #{userId}
+            </if>
+            <if test="userName != null and userName != ''">
+                AND u.nick_name like concat('%', #{userName}, '%')
+            </if>
+            <if test="userLevel != null">
+                AND p.user_level = #{userLevel}
+            </if>
+        </where>
+        order by p.total_points desc
+    </select>
+
+    <select id="selectUserPointsById" parameterType="Long" resultMap="UserPointsResult">
+        <include refid="selectUserPointsVo"/>
+        where p.points_id = #{pointsId}
+    </select>
+
+    <select id="selectUserPointsByUserId" parameterType="Long" resultMap="UserPointsResult">
+        <include refid="selectUserPointsVo"/>
+        where p.user_id = #{userId}
+    </select>
+
+    <select id="selectPointsRanking" resultMap="UserPointsResult">
+        <include refid="selectUserPointsVo"/>
+        order by p.total_points desc
+        limit 100
+    </select>
+
+    <insert id="insertUserPoints" parameterType="UserPoints" useGeneratedKeys="true" keyProperty="pointsId">
+        insert into sr_user_points
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="totalPoints != null">total_points,</if>
+            <if test="availablePoints != null">available_points,</if>
+            <if test="frozenPoints != null">frozen_points,</if>
+            <if test="userLevel != null">user_level,</if>
+            <if test="checkinDays != null">checkin_days,</if>
+            <if test="continuousDays != null">continuous_days,</if>
+            <if test="reservationCount != null">reservation_count,</if>
+            create_time,
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="totalPoints != null">#{totalPoints},</if>
+            <if test="availablePoints != null">#{availablePoints},</if>
+            <if test="frozenPoints != null">#{frozenPoints},</if>
+            <if test="userLevel != null">#{userLevel},</if>
+            <if test="checkinDays != null">#{checkinDays},</if>
+            <if test="continuousDays != null">#{continuousDays},</if>
+            <if test="reservationCount != null">#{reservationCount},</if>
+            sysdate(),
+        </trim>
+    </insert>
+
+    <update id="updateUserPoints" parameterType="UserPoints">
+        update sr_user_points
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="totalPoints != null">total_points = #{totalPoints},</if>
+            <if test="availablePoints != null">available_points = #{availablePoints},</if>
+            <if test="frozenPoints != null">frozen_points = #{frozenPoints},</if>
+            <if test="userLevel != null">user_level = #{userLevel},</if>
+            <if test="checkinDays != null">checkin_days = #{checkinDays},</if>
+            <if test="continuousDays != null">continuous_days = #{continuousDays},</if>
+            <if test="reservationCount != null">reservation_count = #{reservationCount},</if>
+            update_time = sysdate(),
+        </trim>
+        where user_id = #{userId}
+    </update>
+
+    <update id="addPoints">
+        update sr_user_points
+        set total_points = total_points + #{points},
+            available_points = available_points + #{points},
+            update_time = sysdate()
+        where user_id = #{userId}
+    </update>
+
+    <update id="deductPoints">
+        update sr_user_points
+        set total_points = total_points - #{points},
+            available_points = available_points - #{points},
+            update_time = sysdate()
+        where user_id = #{userId} and available_points >= #{points}
+    </update>
+
+    <update id="freezePoints">
+        update sr_user_points
+        set available_points = available_points - #{points},
+            frozen_points = frozen_points + #{points},
+            update_time = sysdate()
+        where user_id = #{userId} and available_points >= #{points}
+    </update>
+
+    <update id="unfreezePoints">
+        update sr_user_points
+        set available_points = available_points + #{points},
+            frozen_points = frozen_points - #{points},
+            update_time = sysdate()
+        where user_id = #{userId} and frozen_points >= #{points}
+    </update>
+
+    <delete id="deleteUserPointsById" parameterType="Long">
+        delete from sr_user_points where points_id = #{pointsId}
+    </delete>
+
+    <delete id="deleteUserPointsByIds" parameterType="Long">
+        delete from sr_user_points where points_id in
+        <foreach item="pointsId" collection="array" open="(" separator="," close=")">
+            #{pointsId}
+        </foreach>
+    </delete>
+
+</mapper>

@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.ReservationMapper">
+
+    <resultMap type="Reservation" id="ReservationResult">
+        <result property="reservationId"    column="reservation_id"    />
+        <result property="reservationNo"    column="reservation_no"    />
+        <result property="userId"           column="user_id"           />
+        <result property="userName"         column="user_name"         />
+        <result property="userPhone"        column="user_phone"        />
+        <result property="seatId"           column="seat_id"           />
+        <result property="seatCode"         column="seat_code"         />
+        <result property="roomId"           column="room_id"           />
+        <result property="roomName"         column="room_name"         />
+        <result property="reservationDate"  column="reservation_date"  />
+        <result property="startTime"        column="start_time"        />
+        <result property="endTime"          column="end_time"          />
+        <result property="duration"         column="duration"          />
+        <result property="reservationStatus" column="reservation_status" />
+        <result property="checkinTime"      column="checkin_time"      />
+        <result property="checkoutTime"     column="checkout_time"     />
+        <result property="actualDuration"   column="actual_duration"   />
+        <result property="cancelTime"       column="cancel_time"       />
+        <result property="cancelReason"     column="cancel_reason"     />
+        <result property="pointsChange"     column="points_change"     />
+        <result property="seatName"         column="seat_name"         />
+        <result property="createBy"         column="create_by"         />
+        <result property="createTime"       column="create_time"       />
+        <result property="updateBy"         column="update_by"         />
+        <result property="updateTime"       column="update_time"       />
+        <result property="remark"           column="remark"            />
+    </resultMap>
+
+    <sql id="selectReservationVo">
+        select r.reservation_id, r.reservation_no, r.user_id, r.user_name, r.user_phone,
+               r.seat_id, r.seat_code, r.room_id, rm.room_name, r.reservation_date,
+               r.start_time, r.end_time, r.duration, r.reservation_status,
+               r.checkin_time, r.checkout_time, r.actual_duration, r.cancel_time, r.cancel_reason,
+               r.points_change, r.create_by, r.create_time, r.update_by, r.update_time, r.remark,
+               s.seat_name
+        from sr_reservation r
+        left join sr_seat s on r.seat_id = s.seat_id
+        left join sr_study_room rm on r.room_id = rm.room_id
+    </sql>
+
+    <select id="selectReservationList" parameterType="Reservation" resultMap="ReservationResult">
+        <include refid="selectReservationVo"/>
+        <where>
+            <if test="userId != null">
+                AND r.user_id = #{userId}
+            </if>
+            <if test="seatId != null">
+                AND r.seat_id = #{seatId}
+            </if>
+            <if test="roomId != null">
+                AND r.room_id = #{roomId}
+            </if>
+            <if test="reservationNo != null and reservationNo != ''">
+                AND r.reservation_no like concat('%', #{reservationNo}, '%')
+            </if>
+            <if test="userName != null and userName != ''">
+                AND r.user_name like concat('%', #{userName}, '%')
+            </if>
+            <if test="reservationStatus != null and reservationStatus != ''">
+                AND r.reservation_status = #{reservationStatus}
+            </if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                AND date_format(r.start_time,'%y%m%d') &gt;= date_format(#{params.beginTime},'%y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                AND date_format(r.start_time,'%y%m%d') &lt;= date_format(#{params.endTime},'%y%m%d')
+            </if>
+        </where>
+        order by r.create_time desc
+    </select>
+
+    <select id="selectReservationById" parameterType="Long" resultMap="ReservationResult">
+        <include refid="selectReservationVo"/>
+        where r.reservation_id = #{reservationId}
+    </select>
+
+    <select id="selectReservationByNo" parameterType="String" resultMap="ReservationResult">
+        <include refid="selectReservationVo"/>
+        where r.reservation_no = #{reservationNo}
+    </select>
+
+    <select id="checkSeatAvailable" resultType="int">
+        select count(*) from sr_reservation
+        where seat_id = #{seatId}
+        and reservation_status in ('0', '1')
+        and ((start_time &lt;= #{startTime} and end_time &gt; #{startTime})
+             or (start_time &lt; #{endTime} and end_time &gt;= #{endTime})
+             or (start_time &gt;= #{startTime} and end_time &lt;= #{endTime}))
+    </select>
+
+    <select id="countUserDailyReservations" resultType="int">
+        select count(*) from sr_reservation
+        where user_id = #{userId}
+        and reservation_status in ('0', '1', '2')
+        and date(reservation_date) = date(#{date})
+    </select>
+
+    <select id="selectSeatReservations" resultMap="ReservationResult">
+        <include refid="selectReservationVo"/>
+        where r.seat_id = #{seatId}
+        and r.reservation_status in ('0', '1')
+        and r.start_time &lt;= #{endTime}
+        and r.end_time &gt;= #{startTime}
+        order by r.start_time
+    </select>
+
+    <insert id="insertReservation" parameterType="Reservation" useGeneratedKeys="true" keyProperty="reservationId">
+        insert into sr_reservation
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="reservationNo != null and reservationNo != ''">reservation_no,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="userName != null and userName != ''">user_name,</if>
+            <if test="userPhone != null and userPhone != ''">user_phone,</if>
+            <if test="seatId != null">seat_id,</if>
+            <if test="seatCode != null and seatCode != ''">seat_code,</if>
+            <if test="roomId != null">room_id,</if>
+            <if test="roomName != null and roomName != ''">room_name,</if>
+            <if test="reservationDate != null">reservation_date,</if>
+            <if test="startTime != null">start_time,</if>
+            <if test="endTime != null">end_time,</if>
+            <if test="duration != null">duration,</if>
+            <if test="reservationStatus != null and reservationStatus != ''">reservation_status,</if>
+            <if test="pointsChange != null">points_change,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time,
+            <if test="updateBy != null and updateBy != ''">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="reservationNo != null and reservationNo != ''">#{reservationNo},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="userName != null and userName != ''">#{userName},</if>
+            <if test="userPhone != null and userPhone != ''">#{userPhone},</if>
+            <if test="seatId != null">#{seatId},</if>
+            <if test="seatCode != null and seatCode != ''">#{seatCode},</if>
+            <if test="roomId != null">#{roomId},</if>
+            <if test="roomName != null and roomName != ''">#{roomName},</if>
+            <if test="reservationDate != null">#{reservationDate},</if>
+            <if test="startTime != null">#{startTime},</if>
+            <if test="endTime != null">#{endTime},</if>
+            <if test="duration != null">#{duration},</if>
+            <if test="reservationStatus != null and reservationStatus != ''">#{reservationStatus},</if>
+            <if test="pointsChange != null">#{pointsChange},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate(),
+            <if test="updateBy != null and updateBy != ''">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateReservation" parameterType="Reservation">
+        update sr_reservation
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="userName != null and userName != ''">user_name = #{userName},</if>
+            <if test="userPhone != null and userPhone != ''">user_phone = #{userPhone},</if>
+            <if test="reservationStatus != null and reservationStatus != ''">reservation_status = #{reservationStatus},</if>
+            <if test="checkinTime != null">checkin_time = #{checkinTime},</if>
+            <if test="checkoutTime != null">checkout_time = #{checkoutTime},</if>
+            <if test="actualDuration != null">actual_duration = #{actualDuration},</if>
+            <if test="cancelTime != null">cancel_time = #{cancelTime},</if>
+            <if test="cancelReason != null">cancel_reason = #{cancelReason},</if>
+            <if test="pointsChange != null">points_change = #{pointsChange},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate(),
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where reservation_id = #{reservationId}
+    </update>
+
+    <update id="updateReservationStatus" parameterType="Reservation">
+        update sr_reservation set reservation_status = #{reservationStatus}
+        <if test="cancelTime != null">, cancel_time = #{cancelTime}</if>
+        <if test="cancelReason != null">, cancel_reason = #{cancelReason}</if>
+        <if test="checkinTime != null">, checkin_time = #{checkinTime}</if>
+        <if test="checkoutTime != null">, checkout_time = #{checkoutTime}</if>
+        , update_time = sysdate()
+        where reservation_id = #{reservationId}
+    </update>
+
+    <update id="updateExpiredReservations">
+        update sr_reservation set reservation_status = '4'
+        where reservation_status in ('0', '1')
+        and end_time &lt; now()
+    </update>
+
+    <!-- 查询预约统计用于同步到积分表 -->
+    <select id="selectReservationStatsForSync" resultType="java.util.Map">
+        SELECT
+            user_id,
+            COUNT(*) as reservation_count
+        FROM sr_reservation
+        GROUP BY user_id
+    </select>
+
+    <delete id="deleteReservationById" parameterType="Long">
+        delete from sr_reservation where reservation_id = #{reservationId}
+    </delete>
+
+    <delete id="deleteReservationByIds" parameterType="Long">
+        delete from sr_reservation where reservation_id in
+        <foreach item="reservationId" collection="array" open="(" separator="," close=")">
+            #{reservationId}
+        </foreach>
+    </delete>
+
+</mapper>
